@@ -11,6 +11,7 @@ from urllib.parse import unquote
 
 from cryptography.fernet import Fernet
 from freezegun import freeze_time
+from redis.exceptions import ConnectionError
 from werkzeug.exceptions import BadRequest
 from fakeredis import FakeStrictRedis
 
@@ -153,6 +154,20 @@ class SnapPassRoutesTestCase(TestCase):
         response = self.app.get('/_/_/health')
         self.assertEqual('200 OK', response.status)
         self.assertEqual('{}', response.get_data(as_text=True).strip())
+
+    def test_redis_connection_error(self):
+        error = ConnectionError('Connection refused')
+        with mock.patch.object(snappass.redis_client, 'exists', side_effect=error):
+            with mock.patch('builtins.print') as mock_print:
+                rv = self.app.get('/some-token')
+        self.assertEqual(500, rv.status_code)
+        mock_print.assert_called_once_with('Failed to connect to redis! Connection refused')
+
+    def test_main_exits_when_redis_is_down(self):
+        error = ConnectionError('Connection refused')
+        with mock.patch.object(snappass.redis_client, 'ping', side_effect=error):
+            with self.assertRaises(SystemExit):
+                snappass.main()
 
     def test_preview_password(self):
         password = "I like novelty kitten statues!"
