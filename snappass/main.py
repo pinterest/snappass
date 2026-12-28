@@ -77,7 +77,7 @@ def check_redis_alive(fn):
                 redis_client.ping()
             return fn(*args, **kwargs)
         except ConnectionError as e:
-            print('Failed to connect to redis! %s' % e.message)
+            print('Failed to connect to redis! %s' % e)
             if fn.__name__ == 'main':
                 sys.exit(0)
             else:
