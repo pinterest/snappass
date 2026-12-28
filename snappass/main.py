@@ -299,7 +299,8 @@ def api_v2_set_password():
     token = set_password(password, ttl)
     url_token = quote_plus(token)
     base_url = set_base_url(request)
-    api_link = urljoin(base_url, request.path + "/" + url_token)
+    # A leading slash would make urljoin drop the path that URL_PREFIX adds.
+    api_link = urljoin(base_url, request.path.lstrip("/") + "/" + url_token)
     web_link = urljoin(base_url, url_token)
     response_content = {
         "token": token,

@@ -286,6 +286,18 @@ class SnapPassRoutesTestCase(TestCase):
             frozen_time.move_to("2020-05-22 12:00:00")
             self.assertIsNone(snappass.get_password(key))
 
+    def test_set_password_api_v2_url_prefix(self):
+        snappass.URL_PREFIX = "/test/prefix"
+        rv = self.app.post('/api/v2/passwords', json={'password': 'secret'})
+
+        json_content = rv.get_json()
+        token = quote(json_content['token'])
+        links = {link['rel']: link['href'] for link in json_content['links']}
+        self.assertEqual(
+            'https://localhost/test/prefix/api/v2/passwords/' + token,
+            links['self'])
+        self.assertEqual('https://localhost/test/prefix/' + token, links['web-view'])
+
     def test_set_password_api_v2_default_ttl(self):
         with freeze_time("2020-05-08 12:00:00") as frozen_time:
             password = 'my name is my passport. verify me.'
